@@ -39,6 +39,13 @@ class PublicationCapabilitiesFunctionalTest {
             configurations.named("fabricApiElements") {
                 outgoing.capability("other:custom:1.0")
             }
+            // like NeoGradle's accessTransformerElements, which has no loader attribute
+            val noLoader = configurations.create("noLoaderElements") {
+                isCanBeResolved = false
+                attributes { attribute(Category.CATEGORY_ATTRIBUTE, objects.named("accesstransformer")) }
+                outgoing.artifact(file("build.gradle.kts")) { classifier = "access-transformer" }
+            }
+            (components["java"] as AdhocComponentWithVariants).addVariantsFromConfiguration(noLoader) {}
             publishing {
                 publications {
                     create<MavenPublication>("mod") {
@@ -123,6 +130,7 @@ class PublicationCapabilitiesFunctionalTest {
             projectDir.resolve("repo/${group.replace('.', '/')}/$module/$version/$module-$version.module")
         )
         val variants = metadata.path("variants").values().toList()
+            .filter { it.path("name").stringValue() != "noLoaderElements" }
         assertEquals(12, variants.size)
         for (variant in variants) {
             val loader = variant.path("attributes").path("io.github.mcgradleconventions.loader").stringValue()
