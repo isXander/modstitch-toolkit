@@ -7,9 +7,12 @@ import dev.isxander.mtk.multiloader.neoverification.VerifyCommonNeoforgeOutput
 import dev.isxander.mtk.multiloader.utils.*
 import dev.isxander.mtk.multiloader.publishing.configurePublicationCapabilities
 import dev.isxander.mtk.multiloader.publishing.setupFeatures
+import dev.isxander.mtk.multiloader.remap.setupFabricRemapConfigurations
+import dev.isxander.mtk.multiloader.remap.setupFabricRemapJars
 import net.fabricmc.loom.task.ManifestModificationAction
 import net.fabricmc.loom.task.service.JarManifestService
 import net.neoforged.gradle.common.tasks.JarJar
+import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -17,6 +20,7 @@ import org.gradle.api.file.DuplicatesStrategy
 import org.gradle.api.problems.Problems
 import org.gradle.api.tasks.SourceSet
 import org.gradle.api.tasks.SourceSetContainer
+import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.bundling.Jar
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.api.tasks.scala.ScalaCompile
@@ -37,13 +41,24 @@ class MultiloaderPlugin @Inject constructor(
         setupNeoforgeClasspath(target)
         setupCommonSources(target)
         setupCommonNeoforgeVerification(target)
-        setupFabricJarInJar(target)
+        if (target.conventionLoomRemap.get()) {
+            val sourceSets = target.sourceSets
+            setupFabricJarInJar(
+                target, setupFabricRemapJars(target, sourceSets.main.get(), sourceSets.fabric.get())
+            )
+        } else {
+            setupFabricJarInJar(target, target.tasks.named<Jar>("fabricJar"))
+        }
         setupNeoforgeJarJar(target)
-        if (target.conventionUniversalJar.get()) {
+        setupCommonInclude(target)
+        if (target.shouldCreateUniversalJar()) {
             setupUniversalJar(target)
         }
         setupJarDepends(target)
-        setupLoomManifests(target)
+        if (!target.conventionLoomRemap.get()) {
+            // Loom's remap tasks write the manifest themselves.
+            setupLoomManifests(target)
+        }
         setupFabricRunConfigs(target)
         setupNeoforgeRunConfigs(target)
         setupClasspathAttributes(target)
@@ -229,6 +244,7 @@ class MultiloaderPlugin @Inject constructor(
      * - Extends the fabric source set's compile/runtime classpath with the Minecraft classpath
      * - Sets up `fabricLocalRuntime` configuration
      * - Disables dependency declarations on Loom's `localRuntime` configuration
+     * - When remapping, creates the `modFabric*` configurations
      *
      * @see setupCommonSources
      */
@@ -241,11 +257,19 @@ class MultiloaderPlugin @Inject constructor(
             // Mixin and ASM. We make a utility configuration for users to use so they don't need to define it twice.
             // TODO: Somehow prevent fabric-loader.jar being on the main compile classpath, and JUST let Loom resolve its dependencies
             val fabricLoader = register("fabricLoader")
-            named(main.compileOnlyConfigurationName) { extendsFrom(fabricLoader) }
-            named(fabric.implementationConfigurationName) { extendsFrom(fabricLoader) }
 
             val fabricLocalRuntime = dependencyScope("fabricLocalRuntime")
             named(fabric.runtimeClasspathConfigurationName) { extendsFrom(fabricLocalRuntime) }
+
+            if (target.conventionLoomRemap.get()) {
+                setupFabricRemapConfigurations(target, main, fabric)
+                // When remapping, Loom only looks for Fabric Loader's dependencies in the `mod*` configurations.
+                named("modCompileOnly") { extendsFrom(fabricLoader) }
+                named("modFabricImplementation") { extendsFrom(fabricLoader) }
+            } else {
+                named(main.compileOnlyConfigurationName) { extendsFrom(fabricLoader) }
+                named(fabric.implementationConfigurationName) { extendsFrom(fabricLoader) }
+            }
 
             // Keep Loom's provider-backed configuration present for Loom internals,
             // but prevent users from declaring dependencies on the wrong runtime bucket.
@@ -296,9 +320,9 @@ class MultiloaderPlugin @Inject constructor(
      *
      * - Prevents use of the default `include` configuration.
      * - Creates a new `fabricInclude` configuration.
-     * - Instructs nest jars in `fabricInclude` into `fabricJar`.
+     * - Instructs nest jars in `fabricInclude` into [fabricJar], the distributable fabric jar.
      */
-    private fun setupFabricJarInJar(target: Project) {
+    private fun setupFabricJarInJar(target: Project, fabricJar: TaskProvider<out org.gradle.jvm.tasks.Jar>) {
         target.configurations.named("include") {
             dependencies.whenObjectAdded {
                 val dependency = this
@@ -307,7 +331,7 @@ class MultiloaderPlugin @Inject constructor(
         }
 
         val fabricInclude = target.configurations.dependencyScope("fabricInclude")
-        target.loom.nestJars(target.tasks.named<Jar>("fabricJar"), fabricInclude)
+        target.loom.nestJars(fabricJar, fabricInclude)
     }
 
     /**
@@ -343,6 +367,33 @@ class MultiloaderPlugin @Inject constructor(
             val neoforgeInclude = dependencyScope("neoforgeInclude")
             named("neoforgeJarJar") { extendsFrom(neoforgeInclude) }
         }
+    }
+
+    /**
+     * Registers the `commonInclude` configuration, which is included in every loader's jar.
+     */
+    private fun setupCommonInclude(target: Project) {
+        target.configurations {
+            val commonInclude = dependencyScope("commonInclude")
+            named("fabricInclude") { extendsFrom(commonInclude) }
+            named("neoforgeInclude") { extendsFrom(commonInclude) }
+        }
+    }
+
+    /**
+     * A single jar can't contain both intermediary and Mojang names,
+     * so there is no universal jar when remapping.
+     */
+    private fun Project.shouldCreateUniversalJar(): Boolean {
+        val remap = conventionLoomRemap.get()
+        val universalJar = conventionUniversalJar.getOrElse(!remap)
+        if (remap && universalJar) {
+            throw GradleException(
+                "mtk.multiloader.universalJar is not supported with mtk.multiloader.loomRemap: " +
+                    "the Fabric and NeoForge jars use different mappings."
+            )
+        }
+        return universalJar
     }
 
     /**
@@ -406,8 +457,10 @@ class MultiloaderPlugin @Inject constructor(
         target.tasks.named<Jar>("fabricJar") {
             setupManifestService()
         }
-        target.tasks.named<Jar>("universalJar") {
-            setupManifestService()
+        if (target.shouldCreateUniversalJar()) {
+            target.tasks.named<Jar>("universalJar") {
+                setupManifestService()
+            }
         }
     }
 
