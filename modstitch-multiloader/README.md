@@ -49,13 +49,60 @@ dependencies {
 }
 ```
 
+### Minecraft versions before 26.1
+
+Older versions of Minecraft are obfuscated, so Fabric mods must be remapped to intermediary.
+Set this property to use `net.fabricmc.fabric-loom-remap` instead of `net.fabricmc.fabric-loom`:
+
+```properties
+mtk.multiloader.loomRemap=true
+```
+
+This must be in the root project's `gradle.properties`. Gradle ignores it in a subproject's
+`gradle.properties`, such as that of a Stonecutter version.
+
+```kotlin
+plugins {
+    id("net.fabricmc.fabric-loom-remap") version "x.y.z" apply false
+    id("net.neoforged.gradle.userdev") version "x.y.z" apply false
+
+    id("dev.isxander.mtk.multiloader") version "x.y.z"
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:1.21.1")
+    // NeoForge runs on Mojang's names, so you must use Mojang mappings
+    mappings(loom.officialMojangMappings())
+    fabricLoader("net.fabricmc:fabric-loader:0.19.2")
+    neoforgeImplementation("net.neoforged:neoforge:21.1.268")
+
+    // Fabric mods need Loom's `mod*` configurations. NeoForge mods do not.
+    modCompileOnly("org.example:cool-mod-fabric:1.0.0")
+    "modFabricImplementation"("org.example:cool-mod-fabric:1.0.0")
+    neoforgeImplementation("org.example:cool-mod-neoforge:1.0.0")
+}
+```
+
+What changes in this mode:
+
+- **Dependencies:** `modFabricImplementation`, `modFabricCompileOnly`, `modFabricRuntimeOnly`, `modFabricApi`,
+  `modFabricCompileOnlyApi` and `modFabricLocalRuntime` are the remapping equivalents of the `fabric*` configurations.
+  Libraries that aren't mods still use the normal configurations.
+- **Jars:** there is no universal jar. Distribute the outputs of `remapFabricJar` and `neoforgeJarJar`.
+  `fabricJar` is the un-remapped jar, and goes to `build/devlibs`.
+- **Publishing:** the `common` and `fabric` variants are in intermediary, so consumers must also use the
+  `mod*` configurations to depend on them.
+- **Production runs:** Loom's `ClientProductionRunTask` defaults to `remapJar`, which only has your common code.
+  Use `mods.setFrom(tasks.named("remapFabricJar"), configurations.productionRuntimeMods)`.
+
+[`test-playground-remap`](../test-playground-remap) is a full example for 1.21.1.
+
 ## Limitations
 
-- **Does not support `fabric-loom-remap`**
+- **Does not support a universal jar with `fabric-loom-remap`**
 
-  Currently, this plugin does not support `net.fabricmc.fabric-loom-remap` due to complexity
-  with `remapJar` and how that interacts with multiple source sets. This is something I would
-  like to support in the future.
+  The Fabric jar must use intermediary names and the NeoForge jar must use Mojang's names,
+  so they cannot share classes. See [Minecraft versions before 26.1](#minecraft-versions-before-261).
 
 - **Does not support split environment source sets**
 
@@ -199,7 +246,7 @@ This plugin creates many variants and artifacts.
 - A common-only jar (`main` source set)
 - A Fabric-compatible jar (`main` + `fabric` source sets)
 - A NeoForge-compatible jar (`main` + `neoforge` source sets)
-- A universal jar (`main` + `fabric` + `neoforge` source sets)
+- A universal jar (`main` + `fabric` + `neoforge` source sets), except when remapping
 
 **The universal jar is *not* a published variant.**
 
@@ -290,6 +337,9 @@ This will effectively catch these sorts of issues.
 The check recompiles Java, Kotlin JVM, and Scala sources from `main`, including additional
 directories configured for those languages. Their directories remain owned by `main` in IDE
 models. Other language plugins need their compiler tasks wired into the check separately.
+
+A few of NeoForge's changes are harmless, but still fail the check. For example, on 1.21.1 any reference to
+`BiomeSpecialEffects.GrassColorModifier` does, because NeoForge makes that enum non-abstract.
 
 ## How does it work?
 
