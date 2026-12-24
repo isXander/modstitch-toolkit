@@ -1,3 +1,4 @@
+import org.gradle.api.attributes.plugin.GradlePluginApiVersion
 import org.gradle.plugin.compatibility.compatibility
 
 plugins {
@@ -12,6 +13,13 @@ dependencies {
     compileOnly(libs.plugins.kotlin.jvm.asDependency())
 
     implementation(libs.jackson.databind)
+}
+
+// Older Gradle versions fail to resolve the plugin with a message stating the required version.
+configurations.runtimeElements {
+    attributes {
+        attribute(GradlePluginApiVersion.GRADLE_PLUGIN_API_VERSION_ATTRIBUTE, objects.named("9.9.0"))
+    }
 }
 
 gradlePlugin {

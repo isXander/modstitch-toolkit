@@ -2,12 +2,10 @@
 
 package dev.isxander.mtk.multiloader.neoverification
 
+import dev.isxander.mtk.multiloader.utils.throwingModstitchProblem
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.problems.ProblemGroup
-import org.gradle.api.problems.ProblemId
 import org.gradle.api.problems.Problems
-import org.gradle.api.problems.Severity
 import org.gradle.api.tasks.*
 import java.io.File
 import java.nio.file.Files
@@ -58,24 +56,18 @@ abstract class VerifyCommonNeoforgeOutput : DefaultTask() {
             val message = "Common code is not NeoForge-compatible: bytecode differs from main for:\n" +
                 differing.joinToString("\n") { "  - $it" }
 
-            throw problems.reporter.throwing(RuntimeException(message), PROBLEM_ID) {
+            throw problems.throwingModstitchProblem(
+                RuntimeException(message),
+                "Common bytecode incompatible with NeoForge",
+            ) {
                 contextualLabel("${differing.size} class file(s) compiled differently against the NeoForge classpath")
                 details(
                     "These classes resolved to different method signatures when compiled against NeoForge. " +
                         "This typically means common code calls a vanilla Minecraft method that NeoForge has patched."
                 )
                 solution("Move the offending call into a loader-specific source set, or guard it behind an abstraction implemented per loader.")
-                severity(Severity.ERROR)
             }
         }
-    }
-
-    private companion object {
-        val PROBLEM_ID: ProblemId = ProblemId.create(
-            "common-neoforge-bytecode-mismatch",
-            "Common bytecode incompatible with NeoForge",
-            ProblemGroup.create("modstitch-multiloader", "Modstitch Multiloader"),
-        )
     }
 
     private fun collect(dirs: Iterable<File>): Map<String, File> {

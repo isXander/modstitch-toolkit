@@ -2,48 +2,26 @@
 
 package dev.isxander.mtk.multiloader.utils
 
+import org.gradle.api.Action
 import org.gradle.api.GradleException
-import org.gradle.api.problems.ProblemGroup
-import org.gradle.api.problems.ProblemId
-import org.gradle.api.problems.ProblemReporter
-import org.gradle.api.problems.Severity
+import org.gradle.api.problems.ProblemSpec
+import org.gradle.api.problems.Problems
 
-object ModstitchProblems {
-    val GROUP = ProblemGroup.create("modstitch-multiloader", "Modstitch Multiloader")
+/** Reports an error in the Modstitch Multiloader problem group and throws [exception]. */
+internal fun Problems.throwingModstitchProblem(
+    exception: Throwable,
+    name: String,
+    spec: Action<ProblemSpec>,
+): RuntimeException =
+    reporter.throwing(exception, groups.others.group("Modstitch Multiloader").problemId(name), spec)
 
-    val UNIVERSAL_JAR_IN_JAR_FMJ_PARSE_FAILURE_ID = ProblemId.create(
-        "jarinjar-fabric-mod-json-parse-failure",
-        "Could not parse fabric.mod.json:",
-        GROUP,
-    )
-
-    val UNIVERSAL_JAR_IN_JAR_MISSING_COORDINATES_ID = ProblemId.create(
-        "jarinjar-missing-coordinates",
-        "Universal Jar-in-Jar dependency has no coordinates.",
-        GROUP,
-    )
-
-    val UNIVERSAL_JAR_IN_JAR_DUPLICATE_PATH_ID = ProblemId.create(
-        "jarinjar-duplicate-path",
-        "Universal Jar-in-Jar dependencies use the same embedded path.",
-        GROUP,
-    )
-
-    val LOOM_INCLUDE_CONFIG_USAGE_ID = ProblemId.create(
-        "loom-include-config-usage",
-        "The Loom `include` configuration should not be used when using modstitch-multiloader.",
-        GROUP,
-    )
-}
-
-fun ProblemReporter.throwingUniversalJarInJarFMJParseFailure(
+fun Problems.throwingUniversalJarInJarFMJParseFailure(
     exception: Exception,
     filePath: String,
-) = throwing(
+) = throwingModstitchProblem(
         exception,
-        ModstitchProblems.UNIVERSAL_JAR_IN_JAR_FMJ_PARSE_FAILURE_ID,
+        "Could not parse fabric.mod.json",
     ) {
-        severity(Severity.ERROR)
         contextualLabel(
             "The fabric.mod.json file could not be parsed as valid JSON.",
         )
@@ -62,16 +40,15 @@ fun ProblemReporter.throwingUniversalJarInJarFMJParseFailure(
         )
     }
 
-fun ProblemReporter.throwingUniversalJarInJarMissingCoordinates(
+fun Problems.throwingUniversalJarInJarMissingCoordinates(
     fileNames: Collection<String>,
-) = throwing(
+) = throwingModstitchProblem(
         GradleException(
             "Cannot create universal Jar-in-Jar metadata for ${fileNames.joinToString()}. " +
                 "Use module or project dependencies so Modstitch can resolve coordinates and version ranges.",
         ),
-        ModstitchProblems.UNIVERSAL_JAR_IN_JAR_MISSING_COORDINATES_ID,
+        "Universal Jar-in-Jar dependency has no coordinates.",
     ) {
-        severity(Severity.ERROR)
         contextualLabel(
             "Universal Jar-in-Jar could not identify coordinates for ${fileNames.joinToString()}.",
         )
@@ -85,13 +62,12 @@ fun ProblemReporter.throwingUniversalJarInJarMissingCoordinates(
         )
     }
 
-fun ProblemReporter.throwingUniversalJarInJarDuplicatePath(
+fun Problems.throwingUniversalJarInJarDuplicatePath(
     path: String,
-) = throwing(
+) = throwingModstitchProblem(
         GradleException("Trying to embed multiple jars at $path."),
-        ModstitchProblems.UNIVERSAL_JAR_IN_JAR_DUPLICATE_PATH_ID,
+        "Universal Jar-in-Jar dependencies use the same embedded path.",
     ) {
-        severity(Severity.ERROR)
         contextualLabel(
             "Multiple universal Jar-in-Jar dependencies resolve to '$path'.",
         )
@@ -104,18 +80,17 @@ fun ProblemReporter.throwingUniversalJarInJarDuplicatePath(
         )
     }
 
-fun ProblemReporter.throwingLoomIncludeConfigUsage(
+fun Problems.throwingLoomIncludeConfigUsage(
     dependencyName: String
-) = throwing(
+) = throwingModstitchProblem(
         GradleException(
             "Do not use Loom's 'include' configuration with modstitch-multiloader.",
         ),
-        ModstitchProblems.LOOM_INCLUDE_CONFIG_USAGE_ID,
+        "The Loom `include` configuration should not be used when using modstitch-multiloader.",
     ) {
         contextualLabel(
             "Dependency '$dependencyName' was added to the unsupported 'include' configuration.",
         )
-        severity(Severity.ERROR)
         details(
             "The 'include' configuration is created by Loom. modstitch-multiloader needs " +
                     "included dependencies to target a specific source set or jar instead.",

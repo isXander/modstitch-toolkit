@@ -20,6 +20,8 @@ Uses source sets for per-loader code.
 
 Only supports Fabric and NeoForge.
 
+Requires Gradle 9.9 or newer.
+
 ## Usage
 
 **You must add the following lines to your `gradle.properties` file:**

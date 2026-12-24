@@ -326,7 +326,7 @@ class MultiloaderPlugin @Inject constructor(
         target.configurations.named("include") {
             dependencies.whenObjectAdded {
                 val dependency = this
-                throw problems.reporter.throwingLoomIncludeConfigUsage(dependency.name)
+                throw problems.throwingLoomIncludeConfigUsage(dependency.name)
             }
         }
 

@@ -160,7 +160,7 @@ abstract class ResolveJarsTask @Inject constructor(
         val paths = mutableSetOf<String>()
         embeddedJars.forEach { jar ->
             if (!paths.add(jar.metadata.path)) {
-                throw problems.reporter.throwingUniversalJarInJarDuplicatePath(jar.metadata.path)
+                throw problems.throwingUniversalJarInJarDuplicatePath(jar.metadata.path)
             }
 
             val outputFile = outputDirectory.resolve(jar.metadata.path)
@@ -179,7 +179,7 @@ abstract class ResolveJarsTask @Inject constructor(
         return try {
             resolution.resolvedJars.get()
         } catch (e: MissingCoordinatesException) {
-            throw problems.reporter.throwingUniversalJarInJarMissingCoordinates(e.fileNames)
+            throw problems.throwingUniversalJarInJarMissingCoordinates(e.fileNames)
         }
     }
 

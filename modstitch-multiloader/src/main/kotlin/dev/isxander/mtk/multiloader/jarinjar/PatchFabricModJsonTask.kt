@@ -39,11 +39,11 @@ abstract class PatchFabricModJsonTask : ResolvedJarConsumerTask() {
                     ?: throw IllegalArgumentException("fabric.mod.json root must be a JSON object.")
             }
         } catch (e: JacksonException) {
-            throw problems.reporter.throwingUniversalJarInJarFMJParseFailure(
+            throw problems.throwingUniversalJarInJarFMJParseFailure(
                 e, inputFile.absolutePath
             )
         } catch (e: IllegalArgumentException) {
-            throw problems.reporter.throwingUniversalJarInJarFMJParseFailure(
+            throw problems.throwingUniversalJarInJarFMJParseFailure(
                 e, inputFile.absolutePath
             )
         }
