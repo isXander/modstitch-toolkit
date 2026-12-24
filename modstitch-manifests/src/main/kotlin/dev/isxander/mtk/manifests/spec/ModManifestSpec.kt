@@ -167,6 +167,14 @@ abstract class ModManifestSpec {
         @get:Input
         @get:Optional
         abstract val requiredMods: ListProperty<String>
+
+        /**
+         * Mixin behaviour version this config was written against, e.g. `0.17.0`.
+         * Only applies on `neoforge.mods.toml`, and is ignored by FancyModLoader versions before 10.
+         */
+        @get:Input
+        @get:Optional
+        abstract val behaviorVersion: Property<String>
     }
 
     abstract class Dependency {

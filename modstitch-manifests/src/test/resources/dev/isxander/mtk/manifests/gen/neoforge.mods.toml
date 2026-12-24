@@ -1,6 +1,7 @@
 modLoader = "javafml"
 loaderVersion = "[4,)"
 license = "MIT AND Apache-2.0"
+licenseURL = "https://example.test/license"
 showAsResourcePack = true
 services = ["example.Service"]
 issueTrackerURL = "https://example.test/issues"
@@ -14,16 +15,19 @@ namespace = "example_ns"
 version = "1.2.3"
 displayName = "Example Mod"
 description = "Does useful things"
-logoFile = "assets/example/icon.png"
+iconFile = "assets/example/icon.png"
+iconBlur = true
+bannerFile = "example:textures/gui/banner.png"
+logoFile = "assets/example/logo.png"
 logoBlur = false
 credits = "Contributor One\nContributor Two"
 authors = "Author One, Author Two"
 displayURL = "https://example.test"
 
-[[features.example]]
+[features.example]
 javaVersion = "[21,)"
 
-[[modproperties.example]]
+[modproperties.example]
 catalogueItemIcon = "example:item"
 
 [[dependencies.example]]

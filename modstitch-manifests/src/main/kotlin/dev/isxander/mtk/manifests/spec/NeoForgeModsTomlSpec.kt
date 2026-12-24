@@ -37,6 +37,15 @@ abstract class NeoForgeModsTomlSpec : ModManifestSpec() {
     @get:Optional
     abstract val showAsDataPack: Property<Boolean>
 
+    /**
+     * URL of the mod's license, opened when clicking the license text in the mod list screen.
+     *
+     * Ignored by NeoForge versions without the overhauled mod list screen (added in 26.2.0.50-beta).
+     */
+    @get:Input
+    @get:Optional
+    abstract val licenseUrl: Property<String>
+
     /** Java module services this mod uses. */
     @get:Input
     @get:Optional
@@ -52,6 +61,37 @@ abstract class NeoForgeModsTomlSpec : ModManifestSpec() {
     @get:Optional
     abstract val namespace: Property<String>
 
+    /**
+     * Square icon shown in the mod list.
+     *
+     * Accepts a path from the JAR root, `<pack id>#<path>`, or a resource identifier (`namespace:path`).
+     *
+     * Read by NeoForge 26.2.0.50-beta and later, and 26.1.x versions with the backported mod list screen.
+     */
+    @get:Input
+    @get:Optional
+    abstract val iconFile: Property<String>
+
+    /** Whether the icon uses linear (true) or nearest (false) filtering. */
+    @get:Input
+    @get:Optional
+    abstract val iconBlur: Property<Boolean>
+
+    /**
+     * Rectangular banner shown in the mod info panel. Accepts the same path formats as [iconFile].
+     *
+     * Read by the same NeoForge versions as [iconFile].
+     */
+    @get:Input
+    @get:Optional
+    abstract val bannerFile: Property<String>
+
+    /**
+     * Logo shown in the mod info panel. Alias of [iconPath].
+     *
+     * NeoForge versions that support [iconFile] and [bannerFile] deprecate this, and show a warning in
+     * development if it is present without either of them.
+     */
     @get:Internal
     val logoFile: Property<String>
         get() = iconPath
@@ -109,8 +149,9 @@ abstract class NeoForgeModsTomlSpec : ModManifestSpec() {
      * See [ModManifestSpec.from] for merge semantics; this overload extends
      * it with `modLoader`, `loaderVersion`, `showAsResourcePack`,
      * `showAsDataPack`, `services`, `fileProperties`, `namespace`,
-     * `logoBlur`, `updateJSONURL`, `modUrl`, `enumExtensions`,
-     * `featureFlags`, `javaVersion`, and `modProperties`.
+     * `licenseUrl`, `iconFile`, `iconBlur`, `bannerFile`, `logoBlur`,
+     * `updateJSONURL`, `modUrl`, `enumExtensions`, `featureFlags`,
+     * `javaVersion`, `accessTransformers`, and `modProperties`.
      */
     fun from(other: NeoForgeModsTomlSpec) {
         super.from(other)
@@ -119,6 +160,10 @@ abstract class NeoForgeModsTomlSpec : ModManifestSpec() {
         showAsResourcePack.set(other.showAsResourcePack)
         showAsDataPack.set(other.showAsDataPack)
         namespace.set(other.namespace)
+        licenseUrl.set(other.licenseUrl)
+        iconFile.set(other.iconFile)
+        iconBlur.set(other.iconBlur)
+        bannerFile.set(other.bannerFile)
         logoBlur.set(other.logoBlur)
         updateJSONURL.set(other.updateJSONURL)
         modUrl.set(other.modUrl)

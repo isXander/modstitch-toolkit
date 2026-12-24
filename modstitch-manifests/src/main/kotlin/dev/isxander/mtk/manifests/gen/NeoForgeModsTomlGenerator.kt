@@ -12,6 +12,7 @@ internal object NeoForgeModsTomlGenerator : ManifestGenerator<NeoForgeModsTomlSp
             addProperty("modLoader", spec.modLoader)
             addProperty("loaderVersion", spec.loaderVersion)
             addProperty("license", spec.licenses.map { it.joinToString(" AND ") }, required = true)
+            addProperty("licenseURL", spec.licenseUrl)
             addProperty("showAsResourcePack", spec.showAsResourcePack)
             addProperty("showAsDataPack", spec.showAsDataPack)
             addListProperty("services", spec.services)
@@ -26,6 +27,9 @@ internal object NeoForgeModsTomlGenerator : ManifestGenerator<NeoForgeModsTomlSp
                 addProperty("version", spec.version)
                 addProperty("displayName", spec.displayName)
                 addProperty("description", spec.description)
+                addProperty("iconFile", spec.iconFile)
+                addProperty("iconBlur", spec.iconBlur)
+                addProperty("bannerFile", spec.bannerFile)
                 addProperty("logoFile", spec.logoFile)
                 addProperty("logoBlur", spec.logoBlur)
                 addProperty("updateJSONURL", spec.updateJSONURL)
@@ -96,6 +100,7 @@ internal object NeoForgeModsTomlGenerator : ManifestGenerator<NeoForgeModsTomlSp
                     jsonNodeFactory.objectNode().apply {
                         addProperty("config", mixin.config)
                         addListProperty("requiredMods", mixin.requiredMods)
+                        addProperty("behaviorVersion", mixin.behaviorVersion)
                     }
                 }
                 ?.let { add("mixins", it) }

@@ -36,6 +36,13 @@ class ManifestsPluginFunctionalTest {
                 licenses.add("MIT")
                 modLoader.set("javafml")
                 loaderVersion.set("[4,)")
+                iconFile.set("icon.png")
+                logoFile.set("logo.png")
+                bannerFile.set("banner.png")
+                mixin {
+                    config.set("example.mixins.json")
+                    behaviorVersion.set("0.17.0")
+                }
                 dependency("minecraft", REQUIRED, "[1.20,1.21)")
             }
             """.trimIndent()
@@ -56,5 +63,9 @@ class ManifestsPluginFunctionalTest {
         val neoForgeText = neoForgeManifest.readText()
         val neoForgeTree = TomlMapper().readTree(neoForgeText)
         assertEquals("minecraft", neoForgeTree.path("dependencies").path("example")[0].path("modId").asString())
+        assertEquals("icon.png", neoForgeTree.path("mods")[0].path("iconFile").asString())
+        assertEquals("logo.png", neoForgeTree.path("mods")[0].path("logoFile").asString())
+        assertEquals("banner.png", neoForgeTree.path("mods")[0].path("bannerFile").asString())
+        assertEquals("0.17.0", neoForgeTree.path("mixins")[0].path("behaviorVersion").asString())
     }
 }

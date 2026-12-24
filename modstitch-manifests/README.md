@@ -59,3 +59,26 @@ manifests {
     }
 }
 ```
+
+## NeoForge icons and banners
+
+NeoForge 26.2.0.50-beta overhauled the mod list screen (since backported to 26.1.x), deprecating `logoFile` in favour
+of `iconFile` and `bannerFile`. Only the properties you set are generated, so set each one you need:
+
+```kotlin
+neoForgeModsToml(sourceSets.neoforge.get()) {
+    from(common)
+
+    // new mod list screen
+    iconFile = "icon.png"     // square icon in the mod list
+    iconBlur = true           // linear filtering for the icon
+    bannerFile = "banner.png" // rectangular banner in the mod info panel
+    licenseUrl = "https://example.com/license"
+
+    // older NeoForge versions
+    logoFile = "logo.png"     // same property as the common `iconPath`
+}
+```
+
+To support both old and new NeoForge versions, set `logoFile` alongside `iconFile` and/or `bannerFile`. Newer versions
+show a warning in development if `logoFile` is the only one present.
