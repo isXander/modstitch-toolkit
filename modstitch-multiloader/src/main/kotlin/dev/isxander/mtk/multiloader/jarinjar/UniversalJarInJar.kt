@@ -25,14 +25,6 @@ abstract class UniversalJarInJar @Inject constructor() {
     ) {
         val fabricIncludeConfig = target.configurations.named("fabricInclude")
         val neoforgeIncludeConfig = target.configurations.named("neoforgeInclude")
-        val commonIncludeConfig = target.configurations.dependencyScope("commonInclude")
-
-        fabricIncludeConfig {
-            extendsFrom(commonIncludeConfig.get())
-        }
-        neoforgeIncludeConfig {
-            extendsFrom(commonIncludeConfig.get())
-        }
 
         val embeddedInternalConfig = includeInternalConfig(
             target,

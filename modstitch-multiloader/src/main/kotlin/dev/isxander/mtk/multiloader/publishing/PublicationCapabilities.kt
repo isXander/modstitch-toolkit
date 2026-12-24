@@ -37,7 +37,7 @@ private class PublicationCapabilitiesAction : Action<Task> {
         val component = metadata.path("component")
 
         for (variant in metadata.path("variants")) {
-            val loader = variant.path("attributes").path("io.github.mcgradleconventions.loader").stringValue()
+            val loader = variant.path("attributes").path("io.github.mcgradleconventions.loader").stringValue(null)
             if (loader !in setOf("common", "fabric", "neoforge")) continue
             for (capability in variant.path("capabilities")) {
                 val capabilityName = capability.path("name").stringValue()

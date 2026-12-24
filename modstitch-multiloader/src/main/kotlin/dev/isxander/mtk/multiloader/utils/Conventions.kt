@@ -20,8 +20,9 @@ val Project.conventionCreateDefaultRuns by convention(default = true)
 
 /**
  * Whether to create a universal jar.
+ * Defaults to `true`, unless [conventionLoomRemap] is set, which doesn't support it.
  */
-val Project.conventionUniversalJar by convention(default = true)
+val Project.conventionUniversalJar by convention()
 
 /**
  * Whether to use the `net.fabricmc.fabric-loom-remap` plugin, which supports

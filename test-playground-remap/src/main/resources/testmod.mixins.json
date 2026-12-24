@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.isxander.testmod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "MinecraftAccessor",
+    "MinecraftMixin",
+    "YACLScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
