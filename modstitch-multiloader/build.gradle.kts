@@ -5,7 +5,7 @@ plugins {
     id("modstitch.gradle-plugin-conventions")
 }
 
-version = "0.1.11"
+version = "0.1.12"
 
 dependencies {
     compileOnly(libs.plugins.fabric.loom.asDependency())
